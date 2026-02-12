@@ -1330,6 +1330,14 @@ func Test_e2e_converters(t *testing.T) {
 			},
 		},
 		{
+			statement: `keep_keys(attributes["foo"], ParseJSON("[\"bar\"]"))`,
+			want: func(tCtx *ottllog.TransformContext) {
+				// keep_keys should see two arguments
+				m := tCtx.GetLogRecord().Attributes().PutEmptyMap("foo")
+				m.PutStr("bar", "pass")
+			},
+		},
+		{
 			statement: `keep_keys(attributes["foo"], ["\\", "bar"])`,
 			want: func(tCtx *ottllog.TransformContext) {
 				// keep_keys should see two arguments
@@ -2182,6 +2190,7 @@ func constructLogTransformContext() *ottllog.TransformContext {
 	logRecord.Attributes().PutInt("int_value", 0)
 	logRecord.Attributes().PutStr("nil_string", "nil")
 	logRecord.Attributes().PutStr("server.ip", "192.168.0.1")
+	logRecord.Attributes().PutStr("json_string", "[\"bar\"]")
 	arr := logRecord.Attributes().PutEmptySlice("array")
 	arr0 := arr.AppendEmpty()
 	arr0.SetStr("looong")

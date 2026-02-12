@@ -23,19 +23,27 @@ func Test_keepKeys(t *testing.T) {
 
 	tests := []struct {
 		name string
-		keys []string
+		keys ottl.StandardPSliceGetter[pcommon.Map]
 		want func(pcommon.Map)
 	}{
 		{
 			name: "keep one",
-			keys: []string{"test"},
+			keys: ottl.StandardPSliceGetter[pcommon.Map]{
+				Getter: func(context.Context, pcommon.Map) (any, error) {
+					return []string{"test"}, nil
+				},
+			},
 			want: func(expectedMap pcommon.Map) {
 				expectedMap.PutStr("test", "hello world")
 			},
 		},
 		{
 			name: "keep two",
-			keys: []string{"test", "test2"},
+			keys: ottl.StandardPSliceGetter[pcommon.Map]{
+				Getter: func(context.Context, pcommon.Map) (any, error) {
+					return []string{"test", "test2"}, nil
+				},
+			},
 			want: func(expectedMap pcommon.Map) {
 				expectedMap.PutStr("test", "hello world")
 				expectedMap.PutInt("test2", 3)
@@ -43,12 +51,20 @@ func Test_keepKeys(t *testing.T) {
 		},
 		{
 			name: "keep none",
-			keys: []string{},
+			keys: ottl.StandardPSliceGetter[pcommon.Map]{
+				Getter: func(context.Context, pcommon.Map) (any, error) {
+					return []string{}, nil
+				},
+			},
 			want: func(_ pcommon.Map) {},
 		},
 		{
 			name: "no match",
-			keys: []string{"no match"},
+			keys: ottl.StandardPSliceGetter[pcommon.Map]{
+				Getter: func(context.Context, pcommon.Map) (any, error) {
+					return []string{"no match"}, nil
+				},
+			},
 			want: func(_ pcommon.Map) {},
 		},
 	}
@@ -72,17 +88,7 @@ func Test_keepKeys(t *testing.T) {
 				},
 			}
 
-			keys := make([]ottl.StringGetter[pcommon.Map], len(tt.keys))
-			for i, key := range tt.keys {
-				k := key
-				keys[i] = ottl.StandardStringGetter[pcommon.Map]{
-					Getter: func(_ context.Context, _ pcommon.Map) (any, error) {
-						return k, nil
-					},
-				}
-			}
-
-			exprFunc := keepKeys(target, keys)
+			exprFunc := keepKeys(target, tt.keys)
 
 			_, err := exprFunc(nil, scenarioMap)
 			require.NoError(t, err)
@@ -107,11 +113,9 @@ func Test_keepKeys_bad_input(t *testing.T) {
 		},
 	}
 
-	keys := []ottl.StringGetter[any]{
-		ottl.StandardStringGetter[any]{
-			Getter: func(_ context.Context, _ any) (any, error) {
-				return "anything", nil
-			},
+	keys := ottl.StandardPSliceGetter[any]{
+		Getter: func(_ context.Context, _ any) (any, error) {
+			return []string{"anything"}, nil
 		},
 	}
 
@@ -131,11 +135,9 @@ func Test_keepKeys_get_nil(t *testing.T) {
 		},
 	}
 
-	keys := []ottl.StringGetter[any]{
-		ottl.StandardStringGetter[any]{
-			Getter: func(_ context.Context, _ any) (any, error) {
-				return "anything", nil
-			},
+	keys := ottl.StandardPSliceGetter[any]{
+		Getter: func(_ context.Context, _ any) (any, error) {
+			return []string{"anything"}, nil
 		},
 	}
 
